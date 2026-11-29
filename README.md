@@ -21,5 +21,7 @@ life-agent のエージェント07のMVPを、GitHub Pages公開用に切り出�
 全画面のPWAとして使えます。
 
 ## 構成
-静的ファイルのみ（ビルド不要）。GitHub Actions（`.github/workflows/pages.yml`）で
-main への push のたびに GitHub Pages へ自動デプロイします。
+静的ファイルのみ（ビルド不要）。GitHub Pages で公開中。
+公開は `gh-pages` ブランチから行われます（`main` が正で、公開時に同じ内容を
+`gh-pages` へ反映します）。Actions用ワークフローは連携アプリの権限の都合で
+使っていないため同梱していません。
