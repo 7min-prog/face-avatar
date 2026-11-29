@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>表情アバター | face-avatar</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<header>
+  <h1>表情アバター</h1>
+  <p id="status">準備中…</p>
+</header>
+
+<main>
+  <section class="stage">
+    <div id="avatar-wrap"><div id="burst" hidden>ドパッ！</div></div>
+    <video id="cam" playsinline muted autoplay></video>
+  </section>
+
+  <section class="controls">
+    <button id="btn-camera">カメラを開始</button>
+    <button id="btn-demo">デモモード</button>
+    <button id="btn-shot" disabled>Jev判定用に1枚撮る</button>
+  </section>
+
+  <section class="meters" aria-label="表情の値">
+    <label>笑顔 <meter id="m-smile" min="0" max="1" value="0"></meter><span id="v-smile">0%</span></label>
+    <label>まばたき左 <meter id="m-blinkL" min="0" max="1" value="0"></meter><span id="v-blinkL">0%</span></label>
+    <label>まばたき右 <meter id="m-blinkR" min="0" max="1" value="0"></meter><span id="v-blinkR">0%</span></label>
+    <label>口の開き <meter id="m-jaw" min="0" max="1" value="0"></meter><span id="v-jaw">0%</span></label>
+    <label>眉上げ <meter id="m-brow" min="0" max="1" value="0"></meter><span id="v-brow">0%</span></label>
+  </section>
+
+  <section id="jev-panel" hidden>
+    <h2>Jev判定（静止画1枚）</h2>
+    <img id="shot-img" alt="撮影した1フレーム">
+    <p id="jev-note">Jev（TypeSafe）は未連携です。この画像は端末の外へ送っていません。
+      APIキーを連携したら、この1枚だけを送って「笑顔か」などをScore判定します。</p>
+    <a id="shot-download" download="face-frame.png">この画像を端末に保存</a>
+  </section>
+
+  <p class="privacy">カメラ映像は端末内だけで処理します（MediaPipe / オンデバイス）。
+    映像をサーバーへ送ることはありません。Jev判定を使う場合のみ、あなたがボタンを押した1枚だけを送ります。</p>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
