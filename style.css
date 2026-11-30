@@ -9,7 +9,23 @@ main { padding: 0 16px 24px; display: grid; gap: 14px; }
 #avatar-wrap canvas { width: 100%; height: 100%; display: block; }
 #cam { position: absolute; right: 10px; bottom: 10px; width: 28%; border-radius: 10px; transform: scaleX(-1); background: #000; }
 .stage { }
-#burst { position: absolute; inset: 0; display: grid; place-items: center; font-size: 44px; font-weight: 800; color: #fbbf24; text-shadow: 0 2px 12px #000; pointer-events: none; z-index: 2; }
+#celebrate { position: absolute; inset: 0; display: grid; place-items: start center; padding-top: 12%; font-size: 46px; font-weight: 900; letter-spacing: 0.08em; pointer-events: none; z-index: 3;
+  background: linear-gradient(90deg, #ff004c, #ff8a00, #ffee00, #00e676, #00b0ff, #d500f9, #ff004c);
+  background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: rainbow-move 0.8s linear infinite, celebrate-pop 0.45s ease-in-out infinite alternate;
+  filter: drop-shadow(0 2px 10px rgba(0,0,0,0.65)); }
+@keyframes rainbow-move { to { background-position: 300% 0; } }
+@keyframes celebrate-pop { from { transform: scale(1); } to { transform: scale(1.12) rotate(-1.5deg); } }
+#avatar-wrap.celebrating { animation: rainbow-bg 0.9s linear infinite; box-shadow: 0 0 0 4px #ffee00, 0 0 34px 8px rgba(255, 0, 200, 0.55); }
+@keyframes rainbow-bg {
+  0% { background-color: #7f1d1d; } 20% { background-color: #78350f; } 40% { background-color: #14532d; }
+  60% { background-color: #1e3a8a; } 80% { background-color: #581c87; } 100% { background-color: #7f1d1d; } }
+#sparkles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.sparkle { position: absolute; width: 14px; height: 14px; transform: rotate(45deg); opacity: 0; animation: sparkle-fall linear forwards; }
+@keyframes sparkle-fall {
+  0% { opacity: 0; transform: translateY(-16px) rotate(0deg) scale(0.5); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(340px) rotate(320deg) scale(1.15); } }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; }
 button { flex: 1 1 30%; padding: 12px 8px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; font-size: 15px; }
 button:disabled { background: #374151; color: #9ca3af; }
