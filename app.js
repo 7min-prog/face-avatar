@@ -1,7 +1,7 @@
 // 表情アバター MVP
 // - カメラ映像は端末内のみで処理（MediaPipe Face Landmarker / WASM）
 // - blendshape（笑顔・まばたき・口の開き・眉）で Three.js の簡易3D顔を動かす
-// - 口を大きく開けたら「ドパッ」エフェクト＋音（トリガーの実例）
+// - 笑顔になったらパチンコの当たり演出風：キラキラ＋虹色の大当たり演出
 // - Jev（TypeSafe）は静止画1枚の判定層。未連携のため撮影と保存まで実装し、送信はしない
 import * as THREE from 'three';
 import { FaceLandmarker, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
@@ -65,6 +65,50 @@ const key = new THREE.DirectionalLight(0xffffff, 1.6);
 key.position.set(2, 3, 4);
 scene.add(key);
 
+/* ---------- 大当たり演出用キラキラ（3Dパーティクル） ---------- */
+const SPARKS = 320;
+const sparkPos = new Float32Array(SPARKS * 3);
+const sparkCol = new Float32Array(SPARKS * 3);
+const sparkVel = new Float32Array(SPARKS * 3);
+{
+  const c = new THREE.Color();
+  for (let i = 0; i < SPARKS; i++) {
+    sparkPos[i * 3] = (Math.random() - 0.5) * 5;
+    sparkPos[i * 3 + 1] = (Math.random() - 0.5) * 5;
+    sparkPos[i * 3 + 2] = (Math.random() - 0.5) * 2 + 1;
+    sparkVel[i * 3] = (Math.random() - 0.5) * 0.7;
+    sparkVel[i * 3 + 1] = -Math.random() * 1.4 - 0.4;
+    sparkVel[i * 3 + 2] = 0;
+    c.setHSL(Math.random(), 1, 0.62);
+    sparkCol[i * 3] = c.r; sparkCol[i * 3 + 1] = c.g; sparkCol[i * 3 + 2] = c.b;
+  }
+}
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
+const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+  size: 0.11, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false,
+}));
+sparks.visible = false;
+scene.add(sparks);
+
+function spawnDomSparkles() {
+  const box = $('sparkles');
+  if (!box || box.childElementCount > 10) return;
+  const colors = ['#ff004c', '#ff8a00', '#ffee00', '#00e676', '#00b0ff', '#d500f9', '#ffffff'];
+  for (let i = 0; i < 26; i++) {
+    const s = document.createElement('span');
+    s.className = 'sparkle';
+    s.style.left = `${Math.random() * 96}%`;
+    s.style.top = `${Math.random() * 22}%`;
+    s.style.background = colors[i % colors.length];
+    s.style.animationDuration = `${0.9 + Math.random() * 1.1}s`;
+    s.style.animationDelay = `${Math.random() * 0.5}s`;
+    box.appendChild(s);
+    setTimeout(() => s.remove(), 2600);
+  }
+}
+
 function resize() {
   const s = wrap.clientWidth || 320;
   renderer.setSize(s, s);
@@ -78,7 +122,7 @@ resize();
 const expr = { smile: 0, blinkL: 0, blinkR: 0, jaw: 0, brow: 0 };
 const smooth = { ...expr };
 let headQuat = new THREE.Quaternion();
-let burstUntil = 0, lastBurst = 0;
+let celebrateUntil = 0;
 
 function applyExpr(dt) {
   const k = 1 - Math.pow(0.0001, dt); // フレームレート非依存の平滑化（近似）
@@ -94,19 +138,35 @@ function applyExpr(dt) {
   $('m-blinkR').value = smooth.blinkR; $('v-blinkR').textContent = `${Math.round(smooth.blinkR * 100)}%`;
   $('m-jaw').value = smooth.jaw; $('v-jaw').textContent = `${Math.round(smooth.jaw * 100)}%`;
   $('m-brow').value = smooth.brow; $('v-brow').textContent = `${Math.round(smooth.brow * 100)}%`;
-  if (smooth.jaw > 0.55 && performance.now() - lastBurst > 1200) {
-    lastBurst = performance.now();
-    burstUntil = lastBurst + 650;
-    $('burst').hidden = false;
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = 660; g.gain.setValueAtTime(0.15, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-      o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.4);
-    } catch { /* 音が出なくてもエフェクトは出す */ }
+  // 笑顔が強くなったら大当たり演出。笑顔の間は延長され、終わると少しして止まる
+  const now = performance.now();
+  if (smooth.smile > 0.55) {
+    if (now > celebrateUntil) spawnDomSparkles();
+    celebrateUntil = now + 900;
   }
-  if (performance.now() > burstUntil) $('burst').hidden = true;
+  const celebrating = now < celebrateUntil;
+  $('celebrate').hidden = !celebrating;
+  wrap.classList.toggle('celebrating', celebrating);
+  sparks.visible = celebrating;
+  if (celebrating) {
+    const t = now / 1000;
+    scene.background = new THREE.Color().setHSL((t * 0.7) % 1, 0.85, 0.32);
+    key.color.setHSL((t * 0.9) % 1, 1, 0.65);
+    const p = sparkGeo.attributes.position.array;
+    for (let i = 0; i < SPARKS; i++) {
+      p[i * 3] += sparkVel[i * 3] * dt;
+      p[i * 3 + 1] += sparkVel[i * 3 + 1] * dt;
+      if (p[i * 3 + 1] < -2.6) { p[i * 3 + 1] = 2.6; p[i * 3] = (Math.random() - 0.5) * 5; }
+    }
+    sparkGeo.attributes.position.needsUpdate = true;
+    sparks.rotation.z = Math.sin(t * 2) * 0.08;
+    const s = 1 + Math.sin(t * 10) * 0.03;
+    headGroup.scale.set(s, s, s);
+  } else {
+    scene.background = null;
+    key.color.set(0xffffff);
+    headGroup.scale.set(1, 1, 1);
+  }
 }
 
 let last = performance.now();
@@ -161,7 +221,7 @@ $('btn-camera').addEventListener('click', async () => {
     running = true;
     demo = false;
     $('btn-shot').disabled = false;
-    setStatus('トラッキング中：笑う・まばたき・口を開けてみてください');
+    setStatus('トラッキング中：思いきり笑ってみてください。大当たり演出が出ます');
     const tick = () => {
       if (!running) return;
       if (video.currentTime !== lastVideoTime) {
