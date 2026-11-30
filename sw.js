@@ -1,7 +1,7 @@
 // 最小Service Worker：アプリ本体（HTML/CSS/JS）だけをキャッシュする。
 // カメラ映像やモデルファイルはキャッシュ対象にしない。
-const CACHE = 'face-avatar-v2';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg'];
+const CACHE = 'face-avatar-v3';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'niramekko.html', 'niramekko.js', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
