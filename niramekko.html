@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>くまの わらっちゃおう！（試作）</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+         background: #fff7e6; color: #4a3220; text-align: center; overflow-x: hidden; }
+  header { padding: 10px 8px 0; }
+  h1 { font-size: 22px; margin: 4px 0; }
+  .modes { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+  .modes button { font-size: 17px; padding: 10px 16px; border-radius: 999px; border: 3px solid #e8a04c;
+                  background: #fff; color: #4a3220; }
+  .modes button.on { background: #ffb84d; color: #fff; font-weight: bold; }
+  #stage { position: relative; margin: 4px auto; width: min(92vw, 420px); }
+  #bear { width: 100%; height: auto; display: block; }
+  #selfview { position: absolute; right: 6px; bottom: 6px; width: 28%; border-radius: 12px;
+              border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); transform: scaleX(-1);
+              background: #000; display: none; }
+  #status { font-size: 24px; font-weight: bold; min-height: 34px; margin: 6px 8px; }
+  #score { font-size: 19px; margin: 2px; }
+  .bigbtn { font-size: 24px; padding: 16px 34px; border-radius: 999px; border: none;
+            background: #ff8c42; color: #fff; font-weight: bold; box-shadow: 0 4px 0 #d96f26; margin: 8px 4px; }
+  .bigbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #d96f26; }
+  .subbtn { font-size: 16px; padding: 10px 20px; border-radius: 999px; border: 2px solid #ccc;
+            background: #fff; color: #555; margin: 4px; }
+  #celebrate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+               flex-direction: column; pointer-events: none; z-index: 10; }
+  #celebrate.show { display: flex; animation: rainbow 0.8s linear infinite; }
+  @keyframes rainbow { 0%{background:rgba(255,0,110,.18)} 25%{background:rgba(255,190,0,.18)}
+                       50%{background:rgba(0,200,120,.18)} 75%{background:rgba(0,140,255,.18)}
+                       100%{background:rgba(255,0,110,.18)} }
+  #celebrate .big { font-size: 64px; font-weight: 900; color: #ff4081;
+                    text-shadow: 0 0 18px #fff, 0 4px 0 #ffb300; animation: pop .5s ease infinite alternate; }
+  @keyframes pop { from { transform: scale(1) rotate(-2deg); } to { transform: scale(1.12) rotate(2deg); } }
+  .spark { position: fixed; font-size: 26px; pointer-events: none; z-index: 11; animation: fall 1.6s linear forwards; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(300deg); opacity: .2; } }
+  #bear.bounce { animation: bounce .45s ease infinite alternate; }
+  @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-14px); } }
+  footer { font-size: 13px; color: #998; padding: 10px; }
+  a { color: #d96f26; }
+</style>
+</head>
+<body>
+<header>
+  <h1>くまの わらっちゃおう！</h1>
+  <div class="modes">
+    <button id="mode-laugh" class="on">わらっちゃおう</button>
+    <button id="mode-stare">にらめっこ</button>
+  </div>
+</header>
+
+<div id="stage">
+  <svg id="bear" viewBox="0 0 300 300" aria-label="くま">
+    <!-- ears -->
+    <circle cx="70" cy="62" r="34" fill="#b07a45"/><circle cx="70" cy="62" r="18" fill="#eec39a"/>
+    <circle cx="230" cy="62" r="34" fill="#b07a45"/><circle cx="230" cy="62" r="18" fill="#eec39a"/>
+    <!-- head -->
+    <ellipse cx="150" cy="155" rx="112" ry="102" fill="#c98d54"/>
+    <!-- cheeks -->
+    <circle id="cheekL" cx="72" cy="185" r="20" fill="#f2a65a" opacity="0.85"/>
+    <circle id="cheekR" cx="228" cy="185" r="20" fill="#f2a65a" opacity="0.85"/>
+    <!-- muzzle -->
+    <ellipse cx="150" cy="195" rx="52" ry="40" fill="#f7e3c3"/>
+    <ellipse cx="150" cy="178" rx="13" ry="9" fill="#5b3a22"/>
+    <!-- mouth (path switched by JS) -->
+    <path id="mouth" d="M128 200 Q150 216 172 200" stroke="#5b3a22" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path id="tongue" d="M138 214 Q150 240 162 214 Q150 224 138 214 Z" fill="#ff7d9c" style="display:none"/>
+    <!-- brows -->
+    <path id="browL" d="M92 108 Q112 98 132 108" stroke="#5b3a22" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path id="browR" d="M168 108 Q188 98 208 108" stroke="#5b3a22" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <!-- eyes: white + pupil (pupils move for cross-eye) -->
+    <ellipse cx="112" cy="140" rx="17" ry="20" fill="#fff"/>
+    <ellipse cx="188" cy="140" rx="17" ry="20" fill="#fff"/>
+    <circle id="pupilL" cx="112" cy="142" r="8.5" fill="#33231a"/>
+    <circle id="pupilR" cx="188" cy="142" r="8.5" fill="#33231a"/>
+    <path id="eyeHappyL" d="M95 142 Q112 124 129 142" stroke="#33231a" stroke-width="7" fill="none" stroke-linecap="round" style="display:none"/>
+    <path id="eyeHappyR" d="M171 142 Q188 124 205 142" stroke="#33231a" stroke-width="7" fill="none" stroke-linecap="round" style="display:none"/>
+  </svg>
+  <video id="selfview" autoplay playsinline muted></video>
+</div>
+
+<div id="status">「はじめる」を おしてね</div>
+<div id="score"></div>
+
+<div>
+  <button id="btn-start" class="bigbtn">▶ はじめる</button>
+  <button id="btn-demo" class="subbtn">デモ（カメラなし）</button>
+  <button id="btn-stop" class="subbtn" style="display:none">おわる</button>
+</div>
+
+<div id="celebrate"><div class="big" id="celebrate-text">大当たり！</div></div>
+
+<footer>おかおは このスマホの なかだけで みています。そとには おくりません。<br>
+<a href="index.html">← 表情アバターにもどる</a></footer>
+
+<script type="module" src="niramekko.js"></script>
+</body>
+</html>
